@@ -49,13 +49,26 @@ return Application::configure(basePath: dirname(__DIR__))
         });
 
         $exceptions->render(function (\Throwable $e, $request) {
+            // Validation errors keep Laravel's own 422 response with per-field errors.
+            if ($e instanceof \Illuminate\Validation\ValidationException) {
+                return null;
+            }
+
             if ($request->expectsJson() || $request->is('api/v1/*') || $request->is('v1/*')) {
                 $status = method_exists($e, 'getStatusCode') ? $e->getStatusCode() : 500;
                 if ($status < 100 || $status > 599) $status = 500;
+
+                // Unexpected errors must not leak internals (SQL, paths) unless debugging.
+                $message = $status >= 500 && !config('app.debug')
+                    ? 'Error interno del servidor'
+                    : ($e->getMessage() ?: 'Error interno del servidor');
+
+                $headers = $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface ? $e->getHeaders() : [];
+
                 return response()->json([
                     'success' => false,
-                    'message' => $e->getMessage() ?: 'Error interno del servidor',
-                ], $status);
+                    'message' => $message,
+                ], $status, $headers);
             }
         });
     })->create();
