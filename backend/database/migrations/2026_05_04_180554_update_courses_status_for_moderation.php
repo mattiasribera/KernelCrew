@@ -9,8 +9,10 @@ return new class extends Migration
 {
     public function up(): void
     {
-        // Eliminar check constraint del enum anterior (PostgreSQL)
-        DB::statement("ALTER TABLE courses DROP CONSTRAINT IF EXISTS courses_status_check");
+        // Eliminar check constraint del enum anterior (solo PostgreSQL; SQLite no soporta DROP CONSTRAINT)
+        if (DB::getDriverName() === 'pgsql') {
+            DB::statement("ALTER TABLE courses DROP CONSTRAINT IF EXISTS courses_status_check");
+        }
 
         // Cambiar el default a 'DRAFT' para nuevos cursos
         Schema::table('courses', function (Blueprint $table) {
