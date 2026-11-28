@@ -108,7 +108,7 @@ Route::prefix('v1')->group(function () {
         Route::get('/certificates/{uuid}/download', [CertificateController::class, 'download']);
         
         // KernelAI (Asistente LLM)
-        Route::post('/ai/chat', [KernelAIController::class, 'chat']);
+        Route::post('/ai/chat', [KernelAIController::class, 'chat'])->middleware('throttle:20,1');
 
         // Postulación de Estudiantes (Rol 3)
         Route::post('/instructor-applications', [InstructorApplicationController::class, 'store']);
