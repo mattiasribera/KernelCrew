@@ -17,7 +17,10 @@
   </p>
   <br/>
   <p align="center">
-    <img src="https://via.placeholder.com/800x450/09090b/06b6d4?text=KernelLearn+Preview" alt="KernelLearn" style="border-radius: 16px; border: 1px solid #27272a;" />
+    <a href="https://kernelcrew-demo.vercel.app"><strong>▶ Demo en vivo</strong></a>
+  </p>
+  <p align="center">
+    <img src="docs/screenshots/landing.png" alt="KernelLearn, página de inicio" width="800" />
   </p>
   <br/>
 </div>
@@ -28,7 +31,27 @@
 
 **KernelLearn** es un LMS (Learning Management System) de código abierto diseñado para la enseñanza de tecnologías de desarrollo de software, administración de sistemas e inteligencia artificial. Su modelo de monetización basado en **créditos** elimina las suscripciones recurrentes: los estudiantes compran créditos una vez y acceden a los cursos de forma permanente.
 
-> 🎨 **Design System** — Toda la interfaz sigue el sistema de diseño "Cyber-SaaS" definido en [`DESIGN.md`](./DESIGN.md): paleta zinc/cyan/violet, enfoque dark-mode, animaciones GSAP y partículas canvas.
+> 🎨 **Design System** — Toda la interfaz sigue el sistema de diseño "Cyber-SaaS" descrito más abajo: paleta zinc/cyan/violet, enfoque dark-mode, animaciones GSAP y partículas canvas.
+
+---
+
+## 🌐 Demo en vivo
+
+**https://kernelcrew-demo.vercel.app** — Angular en Vercel; la API Laravel corre en Render con SQLite.
+
+| Rol | Email | Contraseña |
+|-----|-------|------------|
+| Estudiante | `mattias@kernellearn.com` | `password` |
+| Instructor | `andrea@kernellearn.com` | `instructor123` |
+| Admin | `admin@kernellearn.com` | `admin123` |
+
+- La base se recrea y se vuelve a sembrar cada vez que el servidor arranca, así que los cambios no persisten.
+- El servidor gratuito se duerme tras unos minutos sin uso: la primera carga puede tardar alrededor de un minuto.
+- Pagos con Stripe, login con Google/GitHub y el asistente KAI necesitan claves externas y están desactivados en la demo.
+
+<p align="center">
+  <img src="docs/screenshots/admin-dashboard.png" alt="Panel de administración" width="800" />
+</p>
 
 ---
 
@@ -176,7 +199,7 @@ frontend/
 1. Fork el repositorio
 2. Crea tu rama: `git checkout -b feat/mi-mejora`
 3. Haz tus cambios (frontend o backend)
-4. Asegúrate de que pase el build: `cd frontend && npx ng build`
+4. Asegúrate de que pasen los tests y el build: `cd backend && vendor/bin/phpunit` y `cd frontend && npx ng build`
 5. Commit y push: `git commit -m "feat: descripción" && git push origin feat/mi-mejora`
 6. Abre un Pull Request
 
@@ -184,4 +207,4 @@ frontend/
 
 ## 📄 Licencia
 
-**MIT** — El nombre y logotipo de KernelLearn son marcas registradas del equipo de desarrollo.
+**MIT** — ver [`LICENSE`](./LICENSE).
