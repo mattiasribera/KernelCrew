@@ -21,13 +21,24 @@ class KernelAIController extends Controller
      */
     public function chat(Request $request): JsonResponse
     {
+        // The system prompt is built on the server; clients may only send user/assistant turns.
         $request->validate([
-            'messages' => 'required|array',
-            'messages.*.role' => 'required|string|in:user,assistant,system',
-            'messages.*.content' => 'required|string',
+            'messages' => 'required|array|max:50',
+            'messages.*.role' => 'required|string|in:user,assistant',
+            'messages.*.content' => 'required|string|max:4000',
         ]);
 
         $user = $request->user();
+
+        // CA-15: the language model is only used with an active subscription
+        // (same check as CourseAccessController@getAccessibleCourses).
+        $hasActiveSubscription = $user->subscriptions()->where('status', 'active')->exists();
+        if (!$hasActiveSubscription) {
+            return response()->json([
+                'success' => false,
+                'message' => 'KernelAI requiere una suscripción activa',
+            ], 403);
+        }
 
         // Privacy: only name + role — no email, phone, id, or metadata
         $userContext = [

@@ -1,4 +1,5 @@
 export const environment = {
   production: true,
-  apiUrl: 'https://mattias.tail09f411.ts.net/api/v1' // O la URL de producción final
+  // Same-origin path: the hosting layer (vercel.json) proxies /api to the Laravel API.
+  apiUrl: '/api/v1'
 };

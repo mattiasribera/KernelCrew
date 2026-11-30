@@ -44,8 +44,8 @@ Route::prefix('v1')->group(function () {
     Route::get('/courses', [CourseController::class, 'index']);
     Route::get('/courses/categories', [CourseController::class, 'categories']);
     Route::get('/courses/featured', [CourseController::class, 'featured']);
-    Route::get('/courses/{id}', [CourseController::class, 'show']);
-    Route::get('/courses/{id}/reviews', [CourseReviewController::class, 'index']);
+    Route::get('/courses/{id}', [CourseController::class, 'show'])->whereNumber('id');
+    Route::get('/courses/{id}/reviews', [CourseReviewController::class, 'index'])->whereNumber('id');
     Route::get('/courses/{courseId}/curriculum', [CourseCurriculumController::class, 'index']);
     Route::get('/lessons/{lessonId}', [CourseCurriculumController::class, 'show']);
 
@@ -108,7 +108,7 @@ Route::prefix('v1')->group(function () {
         Route::get('/certificates/{uuid}/download', [CertificateController::class, 'download']);
         
         // KernelAI (Asistente LLM)
-        Route::post('/ai/chat', [KernelAIController::class, 'chat']);
+        Route::post('/ai/chat', [KernelAIController::class, 'chat'])->middleware('throttle:20,1');
 
         // Postulación de Estudiantes (Rol 3)
         Route::post('/instructor-applications', [InstructorApplicationController::class, 'store']);

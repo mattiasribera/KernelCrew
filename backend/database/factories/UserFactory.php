@@ -3,6 +3,7 @@
 namespace Database\Factories;
 
 use App\Models\User;
+use App\Models\Rol;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -18,7 +19,7 @@ class UserFactory extends Factory
             'email' => fake()->unique()->safeEmail(),
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
-            'role' => 'student',
+            'role_id' => fn () => self::roleId('student'),
             'is_active' => true,
             'remember_token' => Str::random(10),
         ];
@@ -27,21 +28,21 @@ class UserFactory extends Factory
     public function admin(): static
     {
         return $this->state(fn (array $attributes) => [
-            'role' => 'admin',
+            'role_id' => self::roleId('admin'),
         ]);
     }
 
     public function instructor(): static
     {
         return $this->state(fn (array $attributes) => [
-            'role' => 'instructor',
+            'role_id' => self::roleId('instructor'),
         ]);
     }
 
     public function student(): static
     {
         return $this->state(fn (array $attributes) => [
-            'role' => 'student',
+            'role_id' => self::roleId('student'),
         ]);
     }
 
@@ -50,5 +51,16 @@ class UserFactory extends Factory
         return $this->state(fn (array $attributes) => [
             'email_verified_at' => null,
         ]);
+    }
+
+    /**
+     * Role id by name, created the same way RoleAndPermissionSeeder does (the `role` column was
+     * replaced by `role_id` in 2026_04_23_000005).
+     */
+    private static function roleId(string $name): int
+    {
+        $descriptions = ['admin' => 'Administrador', 'instructor' => 'Instructor', 'student' => 'Estudiante'];
+
+        return Rol::updateOrCreate(['nombre' => $name], ['descripcion' => $descriptions[$name]])->id;
     }
 }
