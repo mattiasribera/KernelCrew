@@ -42,6 +42,12 @@ return [
     'debug' => (bool) env('APP_DEBUG', false),
 
     /*
+    | Public portfolio demo: one-click sign-in as the seeded accounts and a guard that blocks
+    | changes that would lock other visitors out (see App\Http\Middleware\DemoGuard).
+    */
+    'demo' => filter_var(env('DEMO_MODE', false), FILTER_VALIDATE_BOOLEAN),
+
+    /*
     |--------------------------------------------------------------------------
     | Application URL
     |--------------------------------------------------------------------------

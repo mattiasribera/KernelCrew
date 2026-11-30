@@ -30,6 +30,10 @@ Route::prefix('v1')->group(function () {
         Route::post('/login', [AuthController::class, 'login'])
             ->middleware('throttle:5,1');
 
+        Route::get('/config', [AuthController::class, 'config']);
+        Route::post('/demo', [AuthController::class, 'demoLogin'])
+            ->middleware('throttle:20,1');
+
         Route::post('/forgot-password', [AuthController::class, 'forgotPassword'])
             ->middleware('throttle:5,1');
         
