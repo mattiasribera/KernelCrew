@@ -7,10 +7,6 @@ import { tap, catchError, finalize } from 'rxjs';
 
 export type DemoRole = 'student' | 'instructor' | 'admin';
 
-export interface LoginConfigResponse {
-  success: boolean;
-  data: { demo: boolean };
-}
 
 @Injectable({
   providedIn: 'root',
@@ -70,11 +66,6 @@ export class AuthService {
     return this.api.post<AuthResponse>('auth/login', credentials).pipe(
       tap((response) => this.storeSession(response)),
     );
-  }
-
-  /** Public login settings: whether the backend runs as the portfolio demo. */
-  loginConfig(): Observable<LoginConfigResponse> {
-    return this.api.get<LoginConfigResponse>('auth/config');
   }
 
   /** Portfolio demo only: signs in as the seeded account of a role. */

@@ -3,8 +3,8 @@ import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink, ActivatedRoute } from '@angular/router';
 import { AuthService, DemoRole } from '../../../core/services/auth.service';
-import { retry, throwError, timer } from 'rxjs';
 import { NotificationService } from '../../../core/services/notification.service';
+import { DemoWakeService } from '../../../core/services/demo-wake.service';
 import { environment } from '../../../../environments/environment';
 
 @Component({
@@ -30,18 +30,21 @@ import { environment } from '../../../../environments/environment';
 
         <!-- Card -->
         <div class="bg-zinc-900/60 backdrop-blur-md border border-zinc-800 rounded-2xl p-8 shadow-2xl shadow-black/50">
-          @if (waking()) {
-            <p class="mb-4 rounded-lg border border-zinc-800 bg-zinc-950/60 p-3 text-xs text-zinc-400" role="status">
+          @if (wake.waking()) {
+            <p class="mb-4 rounded-lg border border-zinc-800 bg-zinc-950/60 p-3 text-xs text-zinc-400" role="status" aria-live="polite">
               Despertando la demo… El servidor gratuito se apaga cuando nadie lo usa y tarda hasta un minuto en arrancar.
+              <span class="mt-1 block font-medium text-cyan-400">
+                @if (wake.secondsLeft() > 0) { Listo en unos {{ wake.secondsLeft() }} s } @else { Ya casi está… }
+              </span>
             </p>
           }
-          @if (demo()) {
+          @if (wake.demo()) {
             <section data-demo-login class="mb-6 rounded-xl border border-cyan-500/30 bg-cyan-500/5 p-4" aria-labelledby="demo-title">
               <h2 id="demo-title" class="text-sm font-semibold text-cyan-400">Demo: entra con un clic</h2>
               <p class="mt-1 text-xs text-zinc-400">Cuentas de prueba con datos de ejemplo. Los cambios se borran al reiniciar el servidor.</p>
               <div class="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
                 @for (r of demoRoles; track r.role) {
-                  <button type="button" (click)="signInDemo(r.role)" [disabled]="isLoading()"
+                  <button type="button" (click)="signInDemo(r.role)" [disabled]="isLoading() || wake.waking()"
                     class="rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-zinc-200 transition-colors hover:border-cyan-500/60 hover:text-cyan-300 disabled:opacity-50 disabled:cursor-not-allowed">
                     {{ r.label }}
                   </button>
@@ -88,7 +91,7 @@ import { environment } from '../../../../environments/environment';
             <!-- Submit -->
             <button
               type="submit"
-              [disabled]="isLoading() || form.invalid"
+              [disabled]="isLoading() || form.invalid || wake.waking()"
               class="w-full bg-gradient-to-r from-violet-600 to-violet-500 hover:from-violet-500 hover:to-violet-400 disabled:opacity-50 disabled:cursor-not-allowed text-white font-medium py-2.5 rounded-lg transition-all shadow-[0_0_15px_rgba(139,92,246,0.25)] hover:shadow-[0_0_20px_rgba(139,92,246,0.4)] inline-flex items-center justify-center gap-2"
             >
               @if (isLoading()) {
@@ -147,10 +150,8 @@ export class LoginComponent {
   isLoading = signal(false);
   errorMessage = signal<string | null>(null);
 
-  /** Portfolio demo backend: show the one-click sign-in buttons. */
-  demo = signal(false);
-  /** The login config is slow: the free demo backend is probably cold-starting. */
-  waking = signal(false);
+  /** Demo backend state: wake notice with countdown and the one-click sign-in buttons. */
+  readonly wake = inject(DemoWakeService);
   readonly demoRoles: ReadonlyArray<{ role: DemoRole; label: string }> = [
     { role: 'student', label: 'Estudiante' },
     { role: 'instructor', label: 'Instructor' },
@@ -158,22 +159,7 @@ export class LoginComponent {
   ];
 
   constructor() {
-    const slow = setTimeout(() => this.waking.set(true), 2500);
-    this.authService
-      .loginConfig()
-      // Retry only while the backend is unreachable or starting (network error or 5xx).
-      .pipe(retry({ count: 8, delay: (err) => (err?.status === 0 || err?.status >= 500 ? timer(5000) : throwError(() => err)) }))
-      .subscribe({
-        next: (res) => {
-          clearTimeout(slow);
-          this.waking.set(false);
-          this.demo.set(res.data?.demo === true);
-        },
-        error: () => {
-          clearTimeout(slow);
-          this.waking.set(false);
-        },
-      });
+    this.wake.waitUntilReady();
   }
 
   signInDemo(role: DemoRole): void {
