@@ -2,7 +2,8 @@ import { Component, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink, ActivatedRoute } from '@angular/router';
-import { AuthService } from '../../../core/services/auth.service';
+import { AuthService, DemoRole } from '../../../core/services/auth.service';
+import { retry, throwError, timer } from 'rxjs';
 import { NotificationService } from '../../../core/services/notification.service';
 import { environment } from '../../../../environments/environment';
 
@@ -29,6 +30,25 @@ import { environment } from '../../../../environments/environment';
 
         <!-- Card -->
         <div class="bg-zinc-900/60 backdrop-blur-md border border-zinc-800 rounded-2xl p-8 shadow-2xl shadow-black/50">
+          @if (waking()) {
+            <p class="mb-4 rounded-lg border border-zinc-800 bg-zinc-950/60 p-3 text-xs text-zinc-400" role="status">
+              Despertando la demo… El servidor gratuito se apaga cuando nadie lo usa y tarda hasta un minuto en arrancar.
+            </p>
+          }
+          @if (demo()) {
+            <section data-demo-login class="mb-6 rounded-xl border border-cyan-500/30 bg-cyan-500/5 p-4" aria-labelledby="demo-title">
+              <h2 id="demo-title" class="text-sm font-semibold text-cyan-400">Demo: entra con un clic</h2>
+              <p class="mt-1 text-xs text-zinc-400">Cuentas de prueba con datos de ejemplo. Los cambios se borran al reiniciar el servidor.</p>
+              <div class="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
+                @for (r of demoRoles; track r.role) {
+                  <button type="button" (click)="signInDemo(r.role)" [disabled]="isLoading()"
+                    class="rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-zinc-200 transition-colors hover:border-cyan-500/60 hover:text-cyan-300 disabled:opacity-50 disabled:cursor-not-allowed">
+                    {{ r.label }}
+                  </button>
+                }
+              </div>
+            </section>
+          }
           <form [formGroup]="form" (ngSubmit)="onSubmit()" class="space-y-4">
             <!-- Email -->
             <div>
@@ -127,6 +147,55 @@ export class LoginComponent {
   isLoading = signal(false);
   errorMessage = signal<string | null>(null);
 
+  /** Portfolio demo backend: show the one-click sign-in buttons. */
+  demo = signal(false);
+  /** The login config is slow: the free demo backend is probably cold-starting. */
+  waking = signal(false);
+  readonly demoRoles: ReadonlyArray<{ role: DemoRole; label: string }> = [
+    { role: 'student', label: 'Estudiante' },
+    { role: 'instructor', label: 'Instructor' },
+    { role: 'admin', label: 'Admin' },
+  ];
+
+  constructor() {
+    const slow = setTimeout(() => this.waking.set(true), 2500);
+    this.authService
+      .loginConfig()
+      // Retry only while the backend is unreachable or starting (network error or 5xx).
+      .pipe(retry({ count: 8, delay: (err) => (err?.status === 0 || err?.status >= 500 ? timer(5000) : throwError(() => err)) }))
+      .subscribe({
+        next: (res) => {
+          clearTimeout(slow);
+          this.waking.set(false);
+          this.demo.set(res.data?.demo === true);
+        },
+        error: () => {
+          clearTimeout(slow);
+          this.waking.set(false);
+        },
+      });
+  }
+
+  signInDemo(role: DemoRole): void {
+    this.isLoading.set(true);
+    this.errorMessage.set(null);
+    this.authService.demoLogin(role).subscribe({
+      next: (res) => this.onSignedIn(res),
+      error: (err) => {
+        this.isLoading.set(false);
+        this.handleBackendErrors(err);
+      },
+    });
+  }
+
+  private onSignedIn(res: any): void {
+    const user = res.data?.user || res.user;
+    const userRole = user?.role || 'student';
+    this.isLoading.set(false);
+    this.notification.success(`¡Bienvenido de nuevo, ${user.name}!`);
+    this.router.navigate([this.getRedirectByRole(userRole)]);
+  }
+
   onSubmit(): void {
     if (this.form.invalid) return;
 
@@ -134,13 +203,7 @@ export class LoginComponent {
     this.errorMessage.set(null);
 
     this.authService.login(this.form.value).subscribe({
-      next: (res) => {
-        const user = res.data?.user || (res as any).user;
-        const userRole = user?.role || 'student';
-        this.isLoading.set(false);
-        this.notification.success(`¡Bienvenido de nuevo, ${user.name}!`);
-        this.router.navigate([this.getRedirectByRole(userRole)]);
-      },
+      next: (res) => this.onSignedIn(res),
       error: (err) => {
         this.isLoading.set(false);
         this.handleBackendErrors(err);

@@ -39,6 +39,8 @@
 
 **https://kernelcrew-demo.vercel.app** — Angular en Vercel; la API Laravel corre en Render con SQLite.
 
+En la pantalla de inicio de sesión, **"Demo: entra con un clic"** abre la cuenta de cada rol sin escribir credenciales. También puedes entrar con el formulario:
+
 | Rol | Email | Contraseña |
 |-----|-------|------------|
 | Estudiante | `mattias@kernellearn.com` | `password` |
@@ -46,6 +48,7 @@
 | Admin | `admin@kernellearn.com` | `admin123` |
 
 - La base se recrea y se vuelve a sembrar cada vez que el servidor arranca, así que los cambios no persisten.
+- Para que un visitante no deje sin acceso al siguiente, la demo bloquea la edición de perfil, el cambio de contraseña y la desactivación o eliminación de usuarios (`DEMO_MODE=true`).
 - El servidor gratuito se duerme tras unos minutos sin uso: la primera carga puede tardar alrededor de un minuto.
 - Pagos con Stripe, login con Google/GitHub y el asistente KAI necesitan claves externas y están desactivados en la demo.
 

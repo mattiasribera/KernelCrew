@@ -142,6 +142,42 @@ class AuthController extends Controller
             ], 403);
         }
 
+        return $this->signedInResponse($user);
+    }
+
+    /** Seeded account used by the one-click demo sign-in of each role. */
+    private const DEMO_ACCOUNTS = [
+        'student' => 'mattias@kernellearn.com',
+        'instructor' => 'andrea@kernellearn.com',
+        'admin' => 'admin@kernellearn.com',
+    ];
+
+    /** Public login settings the frontend reads before showing the form. */
+    public function config(): JsonResponse
+    {
+        return response()->json([
+            'success' => true,
+            'data' => ['demo' => (bool) config('app.demo')],
+        ]);
+    }
+
+    /** Portfolio demo only: signs in as the seeded account of the requested role. */
+    public function demoLogin(Request $request): JsonResponse
+    {
+        abort_unless(config('app.demo'), 404);
+
+        $validated = $request->validate([
+            'role' => 'required|string|in:' . implode(',', array_keys(self::DEMO_ACCOUNTS)),
+        ]);
+
+        $user = User::where('email', self::DEMO_ACCOUNTS[$validated['role']])->first();
+        abort_unless($user && $user->isActive(), 503, 'La cuenta de demostración no está disponible');
+
+        return $this->signedInResponse($user);
+    }
+
+    private function signedInResponse(User $user): JsonResponse
+    {
         $token = $user->createToken('auth-token')->plainTextToken;
 
         return response()->json([

@@ -5,6 +5,13 @@ import { ApiService } from './api.service';
 import { User, LoginRequest, RegisterRequest, AuthResponse } from '../models';
 import { tap, catchError, finalize } from 'rxjs';
 
+export type DemoRole = 'student' | 'instructor' | 'admin';
+
+export interface LoginConfigResponse {
+  success: boolean;
+  data: { demo: boolean };
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -61,27 +68,34 @@ export class AuthService {
 
   login(credentials: LoginRequest): Observable<AuthResponse> {
     return this.api.post<AuthResponse>('auth/login', credentials).pipe(
-      tap((response) => {
-        if (response.success && response.data) {
-          this.tokenSignal.set(response.data.token);
-          this.userSignal.set(response.data.user);
-          localStorage.setItem('token', response.data.token);
-          localStorage.setItem('user', JSON.stringify(response.data.user));
-        }
-      }),
+      tap((response) => this.storeSession(response)),
     );
+  }
+
+  /** Public login settings: whether the backend runs as the portfolio demo. */
+  loginConfig(): Observable<LoginConfigResponse> {
+    return this.api.get<LoginConfigResponse>('auth/config');
+  }
+
+  /** Portfolio demo only: signs in as the seeded account of a role. */
+  demoLogin(role: DemoRole): Observable<AuthResponse> {
+    return this.api.post<AuthResponse>('auth/demo', { role }).pipe(
+      tap((response) => this.storeSession(response)),
+    );
+  }
+
+  private storeSession(response: AuthResponse): void {
+    if (response.success && response.data) {
+      this.tokenSignal.set(response.data.token);
+      this.userSignal.set(response.data.user);
+      localStorage.setItem('token', response.data.token);
+      localStorage.setItem('user', JSON.stringify(response.data.user));
+    }
   }
 
   register(data: RegisterRequest): Observable<AuthResponse> {
     return this.api.post<AuthResponse>('auth/register', data).pipe(
-      tap((response) => {
-        if (response.success && response.data) {
-          this.tokenSignal.set(response.data.token);
-          this.userSignal.set(response.data.user);
-          localStorage.setItem('token', response.data.token);
-          localStorage.setItem('user', JSON.stringify(response.data.user));
-        }
-      }),
+      tap((response) => this.storeSession(response)),
     );
   }
 
